@@ -77,6 +77,7 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
 .s-freedom{color:#ff7b72;border-color:#da3633;background:#2d1010}
 .s-adak{color:#e3b341;border-color:#9e6a03;background:#1f1700}
 .s-cbc{color:#8b949e;border-color:#30363d;background:#0d1117}
+.s-shinline{color:#2dd4bf;border-color:#0d9488;background:#07201c}
 .qty-ok{color:#3fb950;font-weight:600;font-size:11px;margin-left:auto;flex-shrink:0}
 .qty-low{color:#d29922;font-weight:600;font-size:11px;margin-left:auto;flex-shrink:0}
 .min-price{font-size:11px;color:#6e7681;margin-left:5px;flex-shrink:0}
@@ -104,6 +105,24 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
 .empty{text-align:center;padding:50px 20px;color:#484f58}
 .spin{display:inline-block;width:24px;height:24px;border:2px solid #21262d;border-top-color:#58a6ff;border-radius:50%;animation:sp .8s linear infinite;margin-bottom:10px}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+/* Режим склейки (слой 3) */
+#admBtn{margin-left:10px;background:#21262d;border:1px solid #30363d;color:#8b949e;border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+#admBtn.on{background:#1f3a5f;border-color:#388bfd;color:#79c0ff}
+#admBar{display:none;background:#10161f;border-bottom:1px solid #30363d;padding:9px 14px;font-size:12px;color:#8b949e;position:sticky;top:44px;z-index:98}
+#admBar.on{display:block}
+#admBar .ab-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#admBar button{background:#21262d;border:1px solid #30363d;color:#c9d1d9;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}
+#admBar button.pri{background:#238636;border-color:#238636;color:#fff;font-weight:600}
+#admBar b{color:#79c0ff}
+.adm-pos{display:flex;align-items:center;gap:6px;padding:5px 14px 5px 27px;background:#0c1118;border-top:1px dashed #21262d}
+.adm-pos input{flex:1;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#79c0ff;padding:5px 8px;font-size:11px;font-family:monospace;outline:none}
+.adm-pos input:focus{border-color:#58a6ff}
+.adm-pos .mem{font-size:10px;color:#6e7681}
+.adm-mem{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 34px;background:#0a0e14}
+.adm-mem .mnom{flex:1;font-size:11px;color:#8b949e;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.adm-mem input{width:150px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#d29922;padding:4px 7px;font-size:11px;font-family:monospace;outline:none}
+.item.ambig .nom::after{content:' ⚠';color:#d29922}
 </style>
 </head>
 <body>
@@ -122,7 +141,9 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
   <div class="hdr">
     <div class="logo">А2 Шины</div>
     <div class="hdr-meta" id="META">Загрузка...</div>
+    <button id="admBtn" onclick="toggleAdmin()">⚙ Склейка</button>
   </div>
+  <div id="admBar"></div>
   <div class="search-area">
     <div class="search-row">
       <input class="inp" id="Q" placeholder="🔍  Размер, модель..." oninput="search()">
@@ -147,10 +168,98 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
 <script>
 const PWD="a2tires2026";
 const SI={лето:'☀️',зима:'❄️','ШИП':'🔩','ВС':'🌤'};
-const SC={A2C:'s-a2c',Aikos:'s-aikos',Caspian:'s-caspian',ZAFCO:'s-zafco','KAZ-Rema':'s-rema',TDK:'s-tdk',SAN:'s-san',Freedom:'s-freedom',ADAK:'s-adak',CBC:'s-cbc'};
+const SC={A2C:'s-a2c',Aikos:'s-aikos',Caspian:'s-caspian',ZAFCO:'s-zafco','KAZ-Rema':'s-rema',TDK:'s-tdk',SAN:'s-san',Freedom:'s-freedom',ADAK:'s-adak',CBC:'s-cbc',Shinline:'s-shinline'};
 
 let ALL=[],fSeas='',sortDir=0,openI=-1;
+let ADMIN=false,ambigOnly=false;
 // sortDir: 0=нет, 1=по возр., -1=по убыв.
+
+/* ── Склейка одинакового товара разных поставщиков ──
+   Один товар пишут по-разному:
+     "225/60R18 WiNter i*Pike X 104T Hankook ... ШИП"
+     "Hankook Winter i*pike W429A 225/60 R18 104T"
+   Ключ = бренд + размер + подпись модели.
+   Подпись = буквенное имя модели + номер поколения (Ice 7 ≠ Ice 8);
+   артикул-коды (W429A) и индекс/нагрузка — шум. Размер не распознан
+   или подписи нет → не склеиваем. Делается в браузере, скрипт не трогаем. */
+const MERGE_STOP=new Set(["winter","summer","зимние","зимняя","зимний","летние","летняя","летний","всесезон","всесезонные","всесезонная","шип","шипованные","шипованная","нешипованные","нешипованная","шины","шина","зим","лет","китай","корея","япония","россия","европа","stud","ind","new","год","шт","автошины","автошина","автошин","покрышка","б","к",
+  // серии/суффиксы комплектации — шум (GSi6 HP = GSi6 LS = GSi6 SUV = GSi6)
+  "observe","hp","ls","suv","xl","mfs","rof","ssr","zp","runflat","run","flat"]);
+const SEAS_PRIO={'ШИП':3,'зима':2,'лето':1,'ВС':1};
+function mkToks(s){return String(s==null?'':s).toLowerCase().replace(/[^a-zа-яё0-9]+/gi,' ').trim().split(/\s+/).filter(Boolean);}
+function mBrand(b){return String(b==null?'':b).toLowerCase().replace(/[^a-zа-яё0-9]/gi,'');}
+function mSize(s){return String(s==null?'':s).toLowerCase().replace(/[^0-9a-zа-яё]/gi,'');}
+// Убираем размер из номенклатуры (в т.ч. без пробелов: 175/70R13), иначе
+// обломок "70r13" попадает в подпись модели.
+function stripSize(nom,size){
+  let n=String(nom==null?'':nom);
+  const sz=String(size==null?'':size).trim();
+  if(sz && sz.toLowerCase()!=='nan'){
+    const parts=sz.split(/[^0-9a-zа-яё]+/i).filter(Boolean).map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+    if(parts.length){try{n=n.replace(new RegExp(parts.join('\\s*/?\\s*'),'gi'),' ');}catch(e){}}
+  }
+  return n;
+}
+// Слой 2: подпись модели. Буквенное имя (cept, pike) — главное; если его нет,
+// модель и есть код (GSi6, A703). Коды-артикулы (RW10) и суффиксы (HP/LS/SUV) — шум.
+function modelSig(nom,brand,size,inis){
+  const bn=mBrand(brand), it=new Set(mkToks(inis));
+  const alpha=[],nums=[],codes=[];
+  for(const t of mkToks(stripSize(nom,size))){
+    if(it.has(t)||MERGE_STOP.has(t))continue;
+    if(t===bn||(bn.length>=3&&(bn.includes(t)||t.includes(bn))))continue;
+    if(/^\d{4}$/.test(t))continue;
+    if(/^\d+$/.test(t)){if(+t<=20)nums.push(String(+t));continue;}   // поколение (Ice 7)
+    if(/\d/.test(t)){if(t.length>=2)codes.push(t);continue;}         // код модели (GSi6, A703, RW10)
+    if(t.length>=3)alpha.push(t);                                    // буквенное имя (cept, pike)
+  }
+  const base = alpha.length ? alpha : codes;
+  return [...new Set(base)].sort().join('')+[...new Set(nums)].sort().join('');
+}
+// Слой 1+2: авто-ключ. Бренд+Размер — корень; подпись модели — уточнение.
+function autoKey(brand,size,inis,nom){
+  const sn=mSize(size), sig=modelSig(nom,brand,size,inis);
+  if(sn===''||sn==='nan'||sig==='')return 'NOM:'+nom;
+  return mBrand(brand)+'|'+sn+'|'+sig;
+}
+// Слой 3: ручной справочник присвоений (overrides.json + локальные правки).
+let OVER={};               // { номенклатура: 'ID группы' }
+function groupKey(it){const o=OVER[it.nom];return (o&&o.trim())?o.trim():autoKey(it.brand,it.size,it.inis,it.nom);}
+function regroup(items){
+  const map=new Map();
+  for(const it of items){
+    const k=groupKey(it);
+    let g=map.get(k);
+    if(!g){g={key:k,nom:it.nom,brand:it.brand||'',size:it.size||'',inis:it.inis||'',model:it.model||'',season:it.season||'',year:it.year||'',members:[],suppliers:[]};map.set(k,g);}
+    else{
+      if(!g.brand&&it.brand)g.brand=it.brand;
+      if(!g.size&&it.size)g.size=it.size;
+      if(!g.inis&&it.inis)g.inis=it.inis;
+      if(!g.model&&it.model)g.model=it.model;
+      if(!g.year&&it.year)g.year=it.year;
+      if((SEAS_PRIO[it.season]||0)>(SEAS_PRIO[g.season]||0))g.season=it.season;
+    }
+    g.members.push(it);
+    (it.suppliers||[]).forEach(s=>g.suppliers.push(Object.assign({_nom:it.nom},s)));
+  }
+  const arr=[...map.values()];
+  arr.forEach(g=>{g._ambig=new Set(g.members.map(detailSig)).size>1;});
+  return arr;
+}
+// Детальная подпись (с кодами) — для поиска спорных групп: если у участников
+// группы она разная (evo3 vs X), группа подсвечивается как спорная.
+function detailSig(it){
+  const bn=mBrand(it.brand), inis=new Set(mkToks(it.inis)), out=[];
+  for(const t of mkToks(stripSize(it.nom,it.size))){
+    if(inis.has(t)||MERGE_STOP.has(t))continue;
+    if(t===bn||(bn.length>=3&&(bn.includes(t)||t.includes(bn))))continue;
+    if(/^\d{4}$/.test(t))continue;
+    if(/^\d+$/.test(t)){if(+t<=20)out.push(String(+t));continue;}
+    if(/\d/.test(t)){if(t.length>=2)out.push(t);continue;}
+    if(t.length>=3)out.push(t);
+  }
+  return [...new Set(out)].sort().join(' ');
+}
 
 if(sessionStorage.getItem('a2ok')===PWD) showApp();
 
@@ -160,29 +269,48 @@ function login(){
   else{const e=document.getElementById('LE');e.textContent='Неверный пароль';document.getElementById('PI').value='';setTimeout(()=>e.textContent='',2000);}
 }
 
+let RAW=[],DATA_UPD='';
 function showApp(){
   document.getElementById('LW').style.display='none';
   document.getElementById('APP').style.display='block';
-  fetch('masterfile_data.json?v='+Date.now())
-    .then(r=>r.json())
-    .then(d=>{
-      ALL=(d.items||[]).filter(r=>r.suppliers.some(s=>qn(s.qty)>0));
-      ALL.forEach(r=>{r.suppliers=r.suppliers.filter(s=>qn(s.qty)>0);});
-      document.getElementById('META').innerHTML=`Обн: <b>${d.updated||''}</b><br>${ALL.length} поз.`;
-      buildBrands();
-      search();
-    })
-    .catch(()=>document.getElementById('RES').innerHTML='<div class="empty">⚠️ Данные не найдены</div>');
+  Promise.all([
+    fetch('masterfile_data.json?v='+Date.now()).then(r=>r.json()),
+    fetch('overrides.json?v='+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+  ]).then(([d,ov])=>{
+    DATA_UPD=d.updated||'';
+    // только строки в наличии
+    RAW=(d.items||[]).map(it=>Object.assign({},it,{suppliers:(it.suppliers||[]).filter(s=>qn(s.qty)>0)}))
+                     .filter(it=>it.suppliers.length);
+    loadOverrides(ov);
+    rebuild();
+  }).catch(()=>document.getElementById('RES').innerHTML='<div class="empty">⚠️ Данные не найдены</div>');
+}
+
+// Справочник: файл из репо + локальные несохранённые правки
+function loadOverrides(fileOv){
+  let local={};
+  try{local=JSON.parse(localStorage.getItem('a2over')||'{}');}catch(e){}
+  OVER=Object.assign({}, fileOv||{}, local);   // локальные правки поверх файла
+}
+function saveLocal(){try{localStorage.setItem('a2over',JSON.stringify(OVER));}catch(e){}}
+function rebuild(){
+  ALL=regroup(RAW);
+  document.getElementById('META').innerHTML=`Обн: <b>${DATA_UPD}</b><br>${ALL.length} поз.`;
+  buildBrands();
+  search();
 }
 
 function buildBrands(){
   const brands=[...new Set(ALL.map(r=>r.brand).filter(Boolean))].sort();
   const sel=document.getElementById('BR');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Все бренды</option>';
   brands.forEach(b=>{
     const o=document.createElement('option');
     o.value=b; o.textContent=b;
     sel.appendChild(o);
   });
+  sel.value=cur;
 }
 
 function qn(v){const m=String(v||0).match(/\d+/);return m?+m[0]:0;}
@@ -205,6 +333,7 @@ function search(){
   const br=document.getElementById('BR').value;
 
   let res=ALL.filter(r=>{
+    if(ADMIN&&ambigOnly&&!r._ambig)return false;
     if(fSeas&&r.season!==fSeas)return false;
     if(br&&r.brand!==br)return false;
     if(q&&![r.nom,r.size,r.inis,r.model].join(' ').toLowerCase().includes(q))return false;
@@ -228,6 +357,7 @@ function search(){
   if(!res.length){el.innerHTML='<div class="empty">Ничего не найдено</div>';return;}
 
   const show=res.slice(0,300);
+  SHOWN=show;
   const frag=document.createDocumentFragment();
 
   show.forEach((r,i)=>{
@@ -259,8 +389,22 @@ function search(){
       </div>`;
     }).join('');
 
+    let admHtml='';
+    if(ADMIN){
+      const memRows=r.members.length>1 ? r.members.map((m,mi)=>`
+        <div class="adm-mem">
+          <span class="mnom">${esc(m.nom)}</span>
+          <input value="${esc(groupKey(m))}" onkeydown="if(event.key==='Enter')setMemGroup(${i},${mi},this.value)">
+        </div>`).join('') : '';
+      admHtml=`
+        <div class="adm-pos">
+          <span class="mem">ID группы:</span>
+          <input value="${esc(r.key)}" onkeydown="if(event.key==='Enter')setPosGroup(${i},this.value)">
+        </div>${memRows}`;
+    }
+
     const wrap=document.createElement('div');
-    wrap.className='item';
+    wrap.className='item'+(r._ambig?' ambig':'');
     wrap.innerHTML=`
       <div class="row" onclick="tog(${i})">
         <div class="r-top">
@@ -278,6 +422,7 @@ function search(){
           ${mp<Infinity?`<span class="min-price">от ${fmt(mp)}</span>`:''}
         </div>
       </div>
+      ${admHtml}
       <div class="detail" id="d${i}">
         <div class="d-title">Поставщики и цены</div>
         ${cards}
@@ -300,6 +445,62 @@ function tog(i){
   if(openI===i){d.classList.remove('open');openI=-1;return;}
   if(openI>=0){const p=document.getElementById('d'+openI);if(p)p.classList.remove('open');}
   d.classList.add('open');openI=i;
+}
+
+/* ───── Режим склейки (слой 3): ручные присвоения ───── */
+let SHOWN=[];
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function toggleAdmin(){
+  ADMIN=!ADMIN;
+  document.getElementById('admBtn').classList.toggle('on',ADMIN);
+  document.getElementById('admBar').classList.toggle('on',ADMIN);
+  if(!ADMIN)ambigOnly=false;
+  renderAdmBar();
+  search();
+}
+function renderAdmBar(){
+  const bar=document.getElementById('admBar');
+  if(!ADMIN){bar.innerHTML='';return;}
+  const cnt=Object.keys(OVER).length;
+  bar.innerHTML=`<div class="ab-row">
+    <span>Присвоений: <b>${cnt}</b></span>
+    <button class="${ambigOnly?'pri':''}" onclick="toggAmbig()">${ambigOnly?'✓ ':''}Только спорные ⚠</button>
+    <button class="pri" onclick="exportOverrides()">⬇ Скачать overrides.json</button>
+    <button onclick="document.getElementById('impFile').click()">Импорт</button>
+    <button onclick="resetOverrides()">Сбросить правки</button>
+    <input type="file" id="impFile" accept=".json" style="display:none" onchange="importOverrides(this)">
+  </div>
+  <div style="margin-top:6px;color:#6e7681;font-size:11px">Одинаковый «ID группы» двум позициям → объединятся. Разные ID участникам → разделятся. ⚠ — в группе разные модели. Правки сохраняются локально; «Скачать» → залей overrides.json в репозиторий, чтобы увидели все.</div>`;
+}
+function toggAmbig(){ambigOnly=!ambigOnly;renderAdmBar();search();}
+function setPosGroup(i,val){
+  const g=SHOWN[i]; if(!g)return; val=(val||'').trim(); if(!val)return;
+  g.members.forEach(m=>{OVER[m.nom]=val;});
+  saveLocal(); rebuild();
+}
+function setMemGroup(i,mi,val){
+  const g=SHOWN[i]; if(!g||!g.members[mi])return; val=(val||'').trim(); if(!val)return;
+  OVER[g.members[mi].nom]=val;
+  saveLocal(); rebuild();
+}
+function exportOverrides(){
+  const clean={};
+  for(const nom in OVER){const v=(OVER[nom]||'').trim(); if(v)clean[nom]=v;}
+  const blob=new Blob([JSON.stringify(clean,null,1)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='overrides.json'; a.click();
+}
+function importOverrides(inp){
+  const f=inp.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{OVER=Object.assign({},JSON.parse(rd.result));saveLocal();renderAdmBar();rebuild();}catch(e){alert('Не удалось прочитать файл');}};
+  rd.readAsText(f);
+}
+function resetOverrides(){
+  if(!confirm('Удалить локальные правки? Файл overrides.json в репозитории не трогается.'))return;
+  try{localStorage.removeItem('a2over');}catch(e){}
+  fetch('overrides.json?v='+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})).then(ov=>{OVER=Object.assign({},ov);renderAdmBar();rebuild();});
 }
 </script>
 </body>
