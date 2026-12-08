@@ -123,6 +123,51 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
 .adm-mem .mnom{flex:1;font-size:11px;color:#8b949e;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .adm-mem input{width:150px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#d29922;padding:4px 7px;font-size:11px;font-family:monospace;outline:none}
 .item.ambig .nom::after{content:' ⚠';color:#d29922}
+.adm-ebtn{background:#21262d;border:1px solid #30363d;color:#d29922;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;flex-shrink:0}
+.adm-edit{display:none;padding:8px 14px 10px 27px;background:#0c1118;border-top:1px dashed #21262d}
+.adm-edit.on{display:block}
+.ef-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.ef{display:flex;flex-direction:column;gap:2px}
+.ef span{font-size:10px;color:#6e7681}
+.ef input{background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;padding:5px 8px;font-size:12px;outline:none}
+.ef input:focus{border-color:#58a6ff}
+.adm-save{background:#238636;border:1px solid #238636;color:#fff;border-radius:6px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.item.dragging{opacity:.4}
+.item.dragover{outline:2px dashed #388bfd;outline-offset:-2px;background:#0d1f3a}
+.app.adm-on .row{cursor:grab}
+
+/* КП кнопка */
+.kp-btn{background:#1f6feb;border:1px solid #1f6feb;color:#fff;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.kp-btn:disabled{background:#21262d;border-color:#30363d;color:#484f58;cursor:default}
+.kp-btn span{background:rgba(255,255,255,.25);border-radius:10px;padding:0 6px;font-size:11px;min-width:16px;text-align:center}
+.kp-btn:disabled span{background:#30363d;color:#6e7681}
+
+/* Строка выбора типа цен */
+.ctrl-lbl{font-size:11px;color:#6e7681;flex-shrink:0;align-self:center}
+
+/* Бренды-галочки */
+.brand-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:92px;overflow-y:auto}
+.brand-row:empty{display:none}
+.bchip{padding:4px 9px;border-radius:14px;font-size:11px;border:1px solid #30363d;background:#0d1117;color:#8b949e;cursor:pointer;white-space:nowrap;user-select:none;display:flex;align-items:center;gap:4px}
+.bchip.on{background:#1f3a5f;border-color:#388bfd;color:#79c0ff}
+.bchip .bc-n{color:#484f58;font-size:10px}
+.bchip.on .bc-n{color:#58a6ff}
+
+/* Чекбокс выбора в КП */
+.pick{width:18px;height:18px;flex-shrink:0;accent-color:#1f6feb;cursor:pointer}
+
+/* КП модалка */
+.kp-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:16px}
+.kp-ov.on{display:flex}
+.kp-modal{background:#161b22;border:1px solid #30363d;border-radius:12px;width:100%;max-width:560px;max-height:85vh;display:flex;flex-direction:column;overflow:hidden}
+.kp-head{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid #30363d}
+.kp-head b{font-size:15px;color:#e6edf3;flex:1}
+.kp-head .x{background:none;border:none;color:#8b949e;font-size:22px;cursor:pointer;line-height:1}
+.kp-ta{flex:1;margin:0;background:#0d1117;border:none;color:#c9d1d9;padding:14px 16px;font-size:13px;font-family:'Segoe UI',sans-serif;line-height:1.7;resize:none;outline:none;min-height:240px}
+.kp-foot{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #30363d}
+.kp-foot button{flex:1;border-radius:8px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid}
+.kp-copy{background:#238636;border-color:#238636;color:#fff}
+.kp-clear{background:#21262d;border-color:#30363d;color:#c9d1d9;flex:0 0 auto !important;padding:11px 16px}
 </style>
 </head>
 <body>
@@ -147,9 +192,7 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
   <div class="search-area">
     <div class="search-row">
       <input class="inp" id="Q" placeholder="🔍  Размер, модель..." oninput="search()">
-      <select class="brand-sel" id="BR" onchange="search()">
-        <option value="">Все бренды</option>
-      </select>
+      <button class="kp-btn" id="kpBtn" onclick="openKP()" disabled>КП <span id="kpCnt">0</span></button>
     </div>
     <div class="ctrl-row">
       <div class="pill active" data-s="" onclick="setSeas(this)">Все</div>
@@ -160,9 +203,31 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
       <div class="divider"></div>
       <div class="sort-btn" id="sortBtn" onclick="toggleSort()">↕ Цена</div>
     </div>
+    <div class="ctrl-row" style="margin-top:8px">
+      <span class="ctrl-lbl">Цены:&nbsp;</span>
+      <div class="pill pt active" data-p="price" onclick="togPrice(this)">Закуп</div>
+      <div class="pill pt active" data-p="opt" onclick="togPrice(this)">ОПТ</div>
+      <div class="pill pt active" data-p="retail" onclick="togPrice(this)">Цена</div>
+      <div class="pill pt active" data-p="kaspi" onclick="togPrice(this)">Каспи</div>
+    </div>
+    <div class="brand-row" id="BR"></div>
   </div>
   <div class="stats" id="ST" style="display:none"></div>
   <div id="RES"><div class="loading"><div class="spin"></div><br>Загрузка...</div></div>
+</div>
+
+<div class="kp-ov" id="kpOv">
+  <div class="kp-modal">
+    <div class="kp-head">
+      <b>КП — выбранные шины</b>
+      <button class="x" onclick="closeKP()">×</button>
+    </div>
+    <textarea class="kp-ta" id="kpTa" readonly></textarea>
+    <div class="kp-foot">
+      <button class="kp-copy" onclick="copyKP()">📋 Копировать</button>
+      <button class="kp-clear" onclick="clearKP()">Очистить</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -172,7 +237,26 @@ const SC={A2C:'s-a2c',Aikos:'s-aikos',Caspian:'s-caspian',ZAFCO:'s-zafco','KAZ-R
 
 let ALL=[],fSeas='',sortDir=0,openI=-1;
 let ADMIN=false,ambigOnly=false;
+let selBrands=new Set();           // выбранные бренды (галочки)
+let selected=new Map();            // выбрано для КП: ключ → позиция
+const priceSel=new Set(['price','opt','retail','kaspi']);  // какие типы цен показывать
 // sortDir: 0=нет, 1=по возр., -1=по убыв.
+
+// Нормализация для поиска размера в любом формате:
+// "215/55 R17" = "215/55/17" = "2155517" = "215/55r17"
+function normQ(s){return String(s==null?'':s).toLowerCase().replace(/\s+/g,'').replace(/[\/\\.-]/g,'').replace(/r(?=\d)/g,'');}
+
+// Слой 4: ручные правки полей (corrections.json). Ключ — номенклатура.
+// Применяются в браузере сразу, а скрипт применяет их же к Excel.
+let CORR={};
+const CMAP={'Бренд':'brand','Размер':'size','Диск':'disk','ИНИС':'inis','СЛОИ':'sloi','Модель':'model','Сезонность':'season','Страна':'country','Год':'year'};
+const EDIT_FIELDS=['Бренд','Размер','Диск','ИНИС','СЛОИ','Модель','Сезонность','Страна','Год'];
+function applyCorr(it){
+  const c=CORR[it.nom]; if(!c)return it;
+  const o=Object.assign({},it);
+  for(const f in c){ if(CMAP[f]) o[CMAP[f]]=c[f]; }
+  return o;
+}
 
 /* ── Склейка одинакового товара разных поставщиков ──
    Один товар пишут по-разному:
@@ -243,7 +327,11 @@ function regroup(items){
     (it.suppliers||[]).forEach(s=>g.suppliers.push(Object.assign({_nom:it.nom},s)));
   }
   const arr=[...map.values()];
-  arr.forEach(g=>{g._ambig=new Set(g.members.map(detailSig)).size>1;});
+  arr.forEach(g=>{
+    g._ambig=new Set(g.members.map(detailSig)).size>1;
+    g._plain=[g.nom,g.size,g.inis,g.model].join(' ').toLowerCase();
+    g._norm=normQ(g._plain);
+  });
   return arr;
 }
 // Детальная подпись (с кодами) — для поиска спорных групп: если у участников
@@ -275,42 +363,37 @@ function showApp(){
   document.getElementById('APP').style.display='block';
   Promise.all([
     fetch('masterfile_data.json?v='+Date.now()).then(r=>r.json()),
-    fetch('overrides.json?v='+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
-  ]).then(([d,ov])=>{
+    fetch('overrides.json?v='+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
+    fetch('corrections.json?v='+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+  ]).then(([d,ov,cr])=>{
     DATA_UPD=d.updated||'';
     // только строки в наличии
     RAW=(d.items||[]).map(it=>Object.assign({},it,{suppliers:(it.suppliers||[]).filter(s=>qn(s.qty)>0)}))
                      .filter(it=>it.suppliers.length);
     loadOverrides(ov);
+    loadCorr(cr);
     rebuild();
   }).catch(()=>document.getElementById('RES').innerHTML='<div class="empty">⚠️ Данные не найдены</div>');
 }
 
-// Справочник: файл из репо + локальные несохранённые правки
+// Справочник склеек: файл из репо + локальные несохранённые правки
 function loadOverrides(fileOv){
   let local={};
   try{local=JSON.parse(localStorage.getItem('a2over')||'{}');}catch(e){}
   OVER=Object.assign({}, fileOv||{}, local);   // локальные правки поверх файла
 }
 function saveLocal(){try{localStorage.setItem('a2over',JSON.stringify(OVER));}catch(e){}}
-function rebuild(){
-  ALL=regroup(RAW);
-  document.getElementById('META').innerHTML=`Обн: <b>${DATA_UPD}</b><br>${ALL.length} поз.`;
-  buildBrands();
-  search();
+// Правки полей: файл из репо + локальные
+function loadCorr(fileCr){
+  let local={};
+  try{local=JSON.parse(localStorage.getItem('a2corr')||'{}');}catch(e){}
+  CORR=Object.assign({}, fileCr||{}, local);
 }
-
-function buildBrands(){
-  const brands=[...new Set(ALL.map(r=>r.brand).filter(Boolean))].sort();
-  const sel=document.getElementById('BR');
-  const cur=sel.value;
-  sel.innerHTML='<option value="">Все бренды</option>';
-  brands.forEach(b=>{
-    const o=document.createElement('option');
-    o.value=b; o.textContent=b;
-    sel.appendChild(o);
-  });
-  sel.value=cur;
+function saveCorrLocal(){try{localStorage.setItem('a2corr',JSON.stringify(CORR));}catch(e){}}
+function rebuild(){
+  ALL=regroup(RAW.map(applyCorr));
+  document.getElementById('META').innerHTML=`Обн: <b>${DATA_UPD}</b><br>${ALL.length} поз.`;
+  search();
 }
 
 function qn(v){const m=String(v||0).match(/\d+/);return m?+m[0]:0;}
@@ -330,22 +413,27 @@ function toggleSort(){
 
 function search(){
   const q=(document.getElementById('Q').value||'').toLowerCase().trim();
-  const br=document.getElementById('BR').value;
+  const nq=normQ(q);
 
-  let res=ALL.filter(r=>{
+  // 1-й проход: без фильтра брендов (сезон + поиск) — чтобы собрать бренды
+  const base=ALL.filter(r=>{
     if(ADMIN&&ambigOnly&&!r._ambig)return false;
     if(fSeas&&r.season!==fSeas)return false;
-    if(br&&r.brand!==br)return false;
-    if(q&&![r.nom,r.size,r.inis,r.model].join(' ').toLowerCase().includes(q))return false;
+    if(q){ if(!(r._plain.includes(q) || (nq && r._norm.includes(nq)))) return false; }
     return true;
   });
 
-  // Сортировка по минимальной цене
+  // Бренды, доступные в текущей выдаче (только по этому размеру и т.п.)
+  const bc={};
+  base.forEach(r=>{ if(r.brand) bc[r.brand]=(bc[r.brand]||0)+1; });
+  [...selBrands].forEach(b=>{ if(!(b in bc)) selBrands.delete(b); });
+  renderBrands(bc);
+
+  // 2-й проход: применяем выбранные бренды
+  let res = selBrands.size ? base.filter(r=>selBrands.has(r.brand)) : base;
+
   if(sortDir!==0){
-    res=res.slice().sort((a,b)=>{
-      const pa=minPrice(a), pb=minPrice(b);
-      return sortDir*(pa-pb);
-    });
+    res=res.slice().sort((a,b)=>{const pa=minPrice(a),pb=minPrice(b);return sortDir*(pa-pb);});
   }
 
   const st=document.getElementById('ST');
@@ -359,6 +447,7 @@ function search(){
   const show=res.slice(0,300);
   SHOWN=show;
   const frag=document.createDocumentFragment();
+  const PL={price:['Закуп с НДС','pt-val'],opt:['ОПТ','pt-val opt'],retail:['Цена','pt-val'],kaspi:['Каспи','pt-val kaspi']};
 
   show.forEach((r,i)=>{
     const sups=r.suppliers;
@@ -372,12 +461,10 @@ function search(){
     const cards=sups.map(s=>{
       const sq=qn(s.qty);
       const sqc=sq<=3?'sc-qty-low':'sc-qty-ok';
-      const rows=[
-        s.price  ?`<tr><td class="pt-lbl">Закуп с НДС</td><td class="pt-val">${fmt(s.price)}</td></tr>`:'',
-        s.opt    ?`<tr><td class="pt-lbl">ОПТ</td><td class="pt-val opt">${fmt(s.opt)}</td></tr>`:'',
-        s.retail ?`<tr><td class="pt-lbl">Цена</td><td class="pt-val">${fmt(s.retail)}</td></tr>`:'',
-        s.kaspi  ?`<tr><td class="pt-lbl">Каспи</td><td class="pt-val kaspi">${fmt(s.kaspi)}</td></tr>`:'',
-      ].filter(Boolean).join('');
+      const rows=['price','opt','retail','kaspi'].map(k=>{
+        if(!priceSel.has(k)||!s[k])return '';
+        return `<tr><td class="pt-lbl">${PL[k][0]}</td><td class="${PL[k][1]}">${fmt(s[k])}</td></tr>`;
+      }).filter(Boolean).join('');
       return `<div class="sup-card">
         <div class="sc-hdr">
           <span class="chip ${SC[s.sup]||'s-cbc'}">${s.sup}</span>
@@ -396,18 +483,27 @@ function search(){
           <span class="mnom">${esc(m.nom)}</span>
           <input value="${esc(groupKey(m))}" onkeydown="if(event.key==='Enter')setMemGroup(${i},${mi},this.value)">
         </div>`).join('') : '';
+      const editFields=EDIT_FIELDS.map(f=>
+        `<label class="ef"><span>${f}</span><input data-f="${f}" value="${esc(r[CMAP[f]]||'')}"></label>`).join('');
       admHtml=`
         <div class="adm-pos">
-          <span class="mem">ID группы:</span>
+          <span class="mem">ID:</span>
           <input value="${esc(r.key)}" onkeydown="if(event.key==='Enter')setPosGroup(${i},this.value)">
+          <button class="adm-ebtn" onclick="toggleEdit(${i})">✎ поля</button>
+        </div>
+        <div class="adm-edit" id="ed${i}">
+          <div class="ef-grid">${editFields}</div>
+          <button class="adm-save" onclick="saveEdit(${i})">💾 Сохранить правку</button>
         </div>${memRows}`;
     }
 
+    const checked = selected.has(r.key) ? 'checked' : '';
     const wrap=document.createElement('div');
     wrap.className='item'+(r._ambig?' ambig':'');
     wrap.innerHTML=`
       <div class="row" onclick="tog(${i})">
         <div class="r-top">
+          <input type="checkbox" class="pick" ${checked} onclick="event.stopPropagation();togPick(${i})">
           <span class="si">${icon}</span>
           <span class="nom">${r.nom}</span>
         </div>
@@ -427,6 +523,14 @@ function search(){
         <div class="d-title">Поставщики и цены</div>
         ${cards}
       </div>`;
+    if(ADMIN){
+      wrap.draggable=true;
+      wrap.ondragstart=e=>{e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';wrap.classList.add('dragging');};
+      wrap.ondragend=()=>wrap.classList.remove('dragging');
+      wrap.ondragover=e=>{e.preventDefault();wrap.classList.add('dragover');};
+      wrap.ondragleave=()=>wrap.classList.remove('dragover');
+      wrap.ondrop=e=>{e.preventDefault();wrap.classList.remove('dragover');mergeByDrag(+e.dataTransfer.getData('text/plain'),i);};
+    }
     frag.appendChild(wrap);
   });
 
@@ -438,6 +542,61 @@ function search(){
     el.appendChild(m);
   }
 }
+
+// ── Бренды-галочки (только доступные в текущей выдаче) ──
+function renderBrands(bc){
+  const el=document.getElementById('BR');
+  const brands=Object.keys(bc).sort((a,b)=>a.localeCompare(b,'ru'));
+  if(brands.length<=1){el.innerHTML='';return;}
+  el.innerHTML=brands.map(b=>{
+    const on=selBrands.has(b)?' on':'';
+    return `<div class="bchip${on}" data-b="${esc(b)}" onclick="toggleBrand(this)">${esc(b)} <span class="bc-n">${bc[b]}</span></div>`;
+  }).join('');
+}
+function toggleBrand(el){
+  const b=el.getAttribute('data-b');
+  if(selBrands.has(b))selBrands.delete(b);else selBrands.add(b);
+  search();
+}
+
+// ── Выбор типа цен ──
+function togPrice(el){
+  const p=el.dataset.p;
+  if(priceSel.has(p)){priceSel.delete(p);el.classList.remove('active');}
+  else{priceSel.add(p);el.classList.add('active');}
+  search();
+}
+
+// ── Выбор для КП ──
+function togPick(i){
+  const r=SHOWN[i]; if(!r)return;
+  if(selected.has(r.key))selected.delete(r.key); else selected.set(r.key,r);
+  updateKpBtn();
+}
+function updateKpBtn(){
+  const n=selected.size;
+  document.getElementById('kpCnt').textContent=n;
+  document.getElementById('kpBtn').disabled=(n===0);
+}
+function openKP(){
+  if(!selected.size)return;
+  const lines=[...selected.values()].map(r=>{
+    const mp=minPrice(r);
+    const pr=mp<Infinity?' — '+Number(mp).toLocaleString('ru-RU')+'₸':'';
+    return r.nom+pr;
+  });
+  document.getElementById('kpTa').value=lines.join('\n');
+  document.getElementById('kpOv').classList.add('on');
+}
+function closeKP(){document.getElementById('kpOv').classList.remove('on');}
+function copyKP(){
+  const ta=document.getElementById('kpTa');
+  ta.select(); ta.setSelectionRange(0,99999);
+  const done=()=>{const b=document.querySelector('.kp-copy');const t=b.textContent;b.textContent='✓ Скопировано';setTimeout(()=>b.textContent=t,1500);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(done).catch(()=>{try{document.execCommand('copy');done();}catch(e){}});}
+  else{try{document.execCommand('copy');done();}catch(e){}}
+}
+function clearKP(){selected.clear();updateKpBtn();closeKP();search();}
 
 function tog(i){
   const d=document.getElementById('d'+i);
@@ -455,6 +614,7 @@ function toggleAdmin(){
   ADMIN=!ADMIN;
   document.getElementById('admBtn').classList.toggle('on',ADMIN);
   document.getElementById('admBar').classList.toggle('on',ADMIN);
+  document.getElementById('APP').classList.toggle('adm-on',ADMIN);
   if(!ADMIN)ambigOnly=false;
   renderAdmBar();
   search();
@@ -463,15 +623,17 @@ function renderAdmBar(){
   const bar=document.getElementById('admBar');
   if(!ADMIN){bar.innerHTML='';return;}
   const cnt=Object.keys(OVER).length;
+  const cc=Object.keys(CORR).length;
   bar.innerHTML=`<div class="ab-row">
-    <span>Присвоений: <b>${cnt}</b></span>
+    <span>Склеек: <b>${cnt}</b> · Правок: <b>${cc}</b></span>
     <button class="${ambigOnly?'pri':''}" onclick="toggAmbig()">${ambigOnly?'✓ ':''}Только спорные ⚠</button>
-    <button class="pri" onclick="exportOverrides()">⬇ Скачать overrides.json</button>
-    <button onclick="document.getElementById('impFile').click()">Импорт</button>
-    <button onclick="resetOverrides()">Сбросить правки</button>
+    <button class="pri" onclick="exportOverrides()">⬇ overrides.json</button>
+    <button class="pri" onclick="exportCorrections()">⬇ corrections.json</button>
+    <button onclick="document.getElementById('impFile').click()">Импорт склеек</button>
+    <button onclick="resetOverrides()">Сбросить склейки</button>
     <input type="file" id="impFile" accept=".json" style="display:none" onchange="importOverrides(this)">
   </div>
-  <div style="margin-top:6px;color:#6e7681;font-size:11px">Одинаковый «ID группы» двум позициям → объединятся. Разные ID участникам → разделятся. ⚠ — в группе разные модели. Правки сохраняются локально; «Скачать» → залей overrides.json в репозиторий, чтобы увидели все.</div>`;
+  <div style="margin-top:6px;color:#6e7681;font-size:11px">Перетащи одну позицию на другую → объединятся. «✎ поля» — правка Бренд/Размер/Модель и т.д. (цены нельзя). Разные ID участникам → разделить. ⚠ — в группе разные модели. Скачай overrides.json и corrections.json и залей в репозиторий, чтобы увидели все.</div>`;
 }
 function toggAmbig(){ambigOnly=!ambigOnly;renderAdmBar();search();}
 function setPosGroup(i,val){
@@ -498,9 +660,38 @@ function importOverrides(inp){
   rd.readAsText(f);
 }
 function resetOverrides(){
-  if(!confirm('Удалить локальные правки? Файл overrides.json в репозитории не трогается.'))return;
+  if(!confirm('Удалить локальные правки склейки? Файл overrides.json в репозитории не трогается.'))return;
   try{localStorage.removeItem('a2over');}catch(e){}
   fetch('overrides.json?v='+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})).then(ov=>{OVER=Object.assign({},ov);renderAdmBar();rebuild();});
+}
+
+/* ── Правка полей (слой 4) и объединение перетаскиванием ── */
+function toggleEdit(i){const e=document.getElementById('ed'+i);if(e)e.classList.toggle('on');}
+function saveEdit(i){
+  const g=SHOWN[i]; if(!g)return;
+  const panel=document.getElementById('ed'+i); if(!panel)return;
+  const changes={};
+  panel.querySelectorAll('input[data-f]').forEach(inp=>{
+    const f=inp.dataset.f, v=inp.value.trim(), cur=((g[CMAP[f]]==null?'':g[CMAP[f]])+'').trim();
+    if(v!==cur) changes[f]=v;         // только изменённые поля
+  });
+  if(!Object.keys(changes).length){toggleEdit(i);return;}
+  g.members.forEach(m=>{CORR[m.nom]=Object.assign({},CORR[m.nom]||{},changes);});
+  saveCorrLocal(); renderAdmBar(); rebuild();
+}
+function exportCorrections(){
+  const clean={};
+  for(const nom in CORR){ if(CORR[nom]&&Object.keys(CORR[nom]).length) clean[nom]=CORR[nom]; }
+  const blob=new Blob([JSON.stringify(clean,null,1)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='corrections.json'; a.click();
+}
+// Перетащили позицию A на B → объединяем (все номенклатуры в одну группу)
+function mergeByDrag(from,to){
+  if(from===to)return;
+  const A=SHOWN[from], B=SHOWN[to]; if(!A||!B)return;
+  const gid=B.key;
+  A.members.concat(B.members).forEach(m=>{OVER[m.nom]=gid;});
+  saveLocal(); renderAdmBar(); rebuild();
 }
 </script>
 </body>
