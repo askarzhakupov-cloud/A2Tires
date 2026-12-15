@@ -64,6 +64,7 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
 .sz{font-size:11px;font-weight:600;color:#79c0ff;background:#0d2a4a;padding:2px 7px;border-radius:4px;white-space:nowrap}
 .br{font-size:11px;color:#8b949e}
 .in{font-size:11px;color:#6e7681}
+.yr{font-size:11px;font-weight:600;color:#d29922;background:#2b2412;padding:2px 7px;border-radius:4px;white-space:nowrap}
 .r-bot{display:flex;align-items:center;padding-left:27px;gap:4px}
 .sup-chips{display:flex;gap:3px;flex:1;overflow:hidden}
 .chip{font-size:11px;padding:2px 6px;border-radius:4px;white-space:nowrap;border:1px solid;flex-shrink:0}
@@ -146,9 +147,17 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
 .ctrl-lbl{font-size:11px;color:#6e7681;flex-shrink:0;align-self:center}
 
 /* Бренды-галочки */
-.brand-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:92px;overflow-y:auto}
-.brand-row:empty{display:none}
-.bchip{padding:4px 9px;border-radius:14px;font-size:11px;border:1px solid #30363d;background:#0d1117;color:#8b949e;cursor:pointer;white-space:nowrap;user-select:none;display:flex;align-items:center;gap:4px}
+.brand-wrap{position:relative;margin-top:8px}
+.brand-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#161b22;border:1px solid #30363d;color:#c9d1d9;border-radius:8px;padding:9px 12px;font-size:13px;cursor:pointer}
+.brand-btn:disabled{color:#484f58;cursor:default}
+.brand-btn .bb-cnt{background:#1f6feb;color:#fff;border-radius:10px;padding:0 7px;font-size:11px;margin-left:4px}
+.brand-btn.open{border-color:#388bfd}
+.brand-menu{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:10px;max-height:320px;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.brand-menu.on{display:block}
+.brand-menu-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#8b949e}
+.brand-menu-head button{background:#21262d;border:1px solid #30363d;color:#8b949e;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer}
+.brand-list{display:flex;flex-wrap:wrap;gap:5px}
+.bchip{padding:5px 10px;border-radius:14px;font-size:12px;border:1px solid #30363d;background:#0d1117;color:#8b949e;cursor:pointer;white-space:nowrap;user-select:none;display:flex;align-items:center;gap:4px}
 .bchip.on{background:#1f3a5f;border-color:#388bfd;color:#79c0ff}
 .bchip .bc-n{color:#484f58;font-size:10px}
 .bchip.on .bc-n{color:#58a6ff}
@@ -210,7 +219,19 @@ body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-heig
       <div class="pill pt active" data-p="retail" onclick="togPrice(this)">Цена</div>
       <div class="pill pt active" data-p="kaspi" onclick="togPrice(this)">Каспи</div>
     </div>
-    <div class="brand-row" id="BR"></div>
+    <div class="brand-wrap">
+      <button class="brand-btn" id="brandBtn" onclick="toggleBrandMenu(event)" disabled>
+        <span>🏷 Бренд <span class="bb-cnt" id="brandCnt" style="display:none">0</span></span>
+        <span class="bb-arr">▾</span>
+      </button>
+      <div class="brand-menu" id="BRMENU">
+        <div class="brand-menu-head">
+          <span>Выбери бренды</span>
+          <button onclick="clearBrands()">Сбросить</button>
+        </div>
+        <div class="brand-list" id="BR"></div>
+      </div>
+    </div>
   </div>
   <div class="stats" id="ST" style="display:none"></div>
   <div id="RES"><div class="loading"><div class="spin"></div><br>Загрузка...</div></div>
@@ -245,6 +266,14 @@ const priceSel=new Set(['price','opt','retail','kaspi']);  // какие тип�
 // Нормализация для поиска размера в любом формате:
 // "215/55 R17" = "215/55/17" = "2155517" = "215/55r17"
 function normQ(s){return String(s==null?'':s).toLowerCase().replace(/\s+/g,'').replace(/[\/\\.-]/g,'').replace(/r(?=\d)/g,'');}
+// Год/DOT на карточке. В колонке «Год» может быть обычный год (2024) или
+// DOT-код «неделя+год» (2525 = 25-я неделя 2025) — показываем как есть,
+// обычный год — с пометкой «г.». Ничего не прячем.
+function yearDisp(y){
+  const s=String(y==null?'':y).trim();
+  if(!s||s==='nan'||s==='0'||s.toLowerCase()==='none')return '';
+  return /^20(1\d|2[0-7])$/.test(s) ? s+' г.' : s;
+}
 
 // Слой 4: ручные правки полей (corrections.json). Ключ — номенклатура.
 // Применяются в браузере сразу, а скрипт применяет их же к Excel.
@@ -511,6 +540,7 @@ function search(){
           ${r.size?`<span class="sz">${r.size}</span>`:''}
           ${r.brand?`<span class="br">${r.brand}</span>`:''}
           ${r.inis?`<span class="in">${r.inis}</span>`:''}
+          ${yearDisp(r.year)?`<span class="yr">${yearDisp(r.year)}</span>`:''}
         </div>
         <div class="r-bot">
           <div class="sup-chips">${chips}</div>
@@ -547,17 +577,37 @@ function search(){
 function renderBrands(bc){
   const el=document.getElementById('BR');
   const brands=Object.keys(bc).sort((a,b)=>a.localeCompare(b,'ru'));
-  if(brands.length<=1){el.innerHTML='';return;}
+  const btn=document.getElementById('brandBtn'), cnt=document.getElementById('brandCnt');
+  btn.disabled = brands.length<=1;          // нечего выбирать — кнопка неактивна
+  if(btn.disabled) closeBrandMenu();
+  const n=selBrands.size;
+  if(n>0){cnt.style.display='';cnt.textContent=n;} else {cnt.style.display='none';}
   el.innerHTML=brands.map(b=>{
     const on=selBrands.has(b)?' on':'';
-    return `<div class="bchip${on}" data-b="${esc(b)}" onclick="toggleBrand(this)">${esc(b)} <span class="bc-n">${bc[b]}</span></div>`;
+    return `<div class="bchip${on}" data-b="${esc(b)}" onclick="toggleBrand(this,event)">${esc(b)} <span class="bc-n">${bc[b]}</span></div>`;
   }).join('');
 }
-function toggleBrand(el){
+function toggleBrand(el,e){
+  if(e)e.stopPropagation();                  // не даём закрыться меню при перерисовке
   const b=el.getAttribute('data-b');
   if(selBrands.has(b))selBrands.delete(b);else selBrands.add(b);
-  search();
+  search();                                 // меню остаётся открытым — можно выбрать ещё
 }
+function toggleBrandMenu(e){
+  if(e)e.stopPropagation();
+  const m=document.getElementById('BRMENU');
+  const open=m.classList.toggle('on');
+  document.getElementById('brandBtn').classList.toggle('open',open);
+}
+function closeBrandMenu(){
+  const m=document.getElementById('BRMENU'); if(m)m.classList.remove('on');
+  const b=document.getElementById('brandBtn'); if(b)b.classList.remove('open');
+}
+function clearBrands(){ selBrands.clear(); search(); }
+document.addEventListener('click',function(e){
+  const w=document.querySelector('.brand-wrap');
+  if(w && !w.contains(e.target)) closeBrandMenu();
+});
 
 // ── Выбор типа цен ──
 function togPrice(el){
